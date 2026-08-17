@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VocalStudio Pro - HD Recorder & DSP Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            studio: {
+              900: '#080c09',
+              800: '#111812',
+              700: '#1b261d',
+              600: '#27362a',
+              accent: '#10b981',
+              glow: '#059669'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #080c09;
+      color: #f0fdf4;
+      overflow-x: hidden;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 18, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(16, 185, 129, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .vu-seg {
+      flex: 1;
+      height: 6px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.08);
+      transition: background 0.05s ease;
+    }
+    .vu-seg.on-green { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.6); }
+    .vu-seg.on-amber { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+    .vu-seg.on-red   { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.8); }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #080c09; }
+    ::-webkit-scrollbar-thumb { background: #27362a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #10b981; }
+    @keyframes pulse-glow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(1.03); }
+    }
+    .live-dot {
+      animation: pulse-glow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute -top-40 -left-40 w-96 h-96 bg-emerald-600/10 rounded-full blur-[120px]"></div>
+    <div class="absolute top-1/2 -right-40 w-96 h-96 bg-amber-600/10 rounded-full blur-[140px]"></div>
+  </div>
+  <header class="relative z-10 border-b border-emerald-500/10 bg-studio-900/80 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-amber-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            DeXStudio <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-mono border border-emerald-500/30">DeXPROMiX</span>
+          </h1>
+          <p class="text-xs text-emerald-300/70">Advanced Digital Signal Processing & HD Recorder</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <div class="hidden sm:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-studio-700/60 border border-emerald-500/10 text-xs font-mono text-emerald-200/80">
+          <span class="w-2 h-2 rounded-full bg-emerald-600" id="headerDot"></span>
+          <span id="codecReadout">Memuat...</span>
+        </div>
+        <div id="statusBadge" class="status-badge px-3 py-1.5 rounded-lg text-xs font-mono font-semibold bg-studio-800 text-emerald-400 border border-emerald-500/20 tracking-wider">
+          STANDBY
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div class="lg:col-span-7 flex flex-col space-y-6">
+      <div class="glass-panel rounded-2xl overflow-hidden p-3 relative group">
+        <div class="absolute top-6 left-6 z-20 flex items-center space-x-2 bg-studio-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-500/20 text-xs text-emerald-200 font-medium shadow-lg">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot" id="recIndicator"></span>
+          <span id="stageLabel">Live Studio Monitor</span>
+        </div>
+
+        <div class="absolute top-6 right-6 z-20 bg-studio-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-emerald-500/20 text-xs font-mono text-emerald-300 shadow-lg flex items-center space-x-2">
+          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span id="recTimer">00:00</span>
+        </div>
+        <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-studio-900 border border-emerald-500/10 flex items-center justify-center">
+          <video id="livePreview" autoplay playsinline muted class="w-full h-full object-cover transform -scale-x-100"></video>
+          <video id="playbackVideo" controls class="w-full h-full object-cover hidden"></video>
+          <div id="noStreamMsg" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-studio-900/95 backdrop-blur-md z-10">
+            <div class="w-16 h-16 rounded-2xl bg-studio-800 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-4 shadow-xl">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            </div>
+            <h3 class="text-lg font-semibold text-white mb-1">Studio Belum Aktif</h3>
+            <p class="text-xs text-emerald-200/70 max-w-sm mb-6">Aktifkan sistem audio DSP studio untuk memulai perekaman vokal HD dengan bass hangat dan efek akustik profesional.</p>
+            <button id="btnInit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-white font-semibold text-sm shadow-lg shadow-emerald-600/30 transition-all transform hover:-translate-y-0.5 flex items-center space-x-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <span>Aktifkan Studio</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-center gap-3">
+        <button id="btnStart" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs shadow-lg shadow-emerald-600/20 transition-all flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+          <span>Mulai Rekam</span>
+        </button>
+        <button id="btnPause" disabled class="px-5 py-2.5 rounded-xl bg-studio-700 hover:bg-studio-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs border border-emerald-500/10 transition-all">
+          Jeda
+        </button>
+        <button id="btnStop" disabled class="px-5 py-2.5 rounded-xl bg-rose-700/80 hover:bg-rose-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-medium text-xs transition-all">
+          Selesai
+        </button>
+        <button id="btnDownload" class="hidden px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs shadow-lg shadow-amber-600/20 transition-all flex items-center space-x-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Unduh Video</span>
+        </button>
+        <button id="btnRetake" class="hidden px-5 py-2.5 rounded-xl bg-studio-700 hover:bg-studio-600 text-white font-medium text-xs border border-emerald-500/10 transition-all">
+          Ulangi
+        </button>
+      </div>
+    </div>
+    <div class="lg:col-span-5 flex flex-col space-y-6">
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Realtime VU Meter
+          </span>
+          <span id="peakReadout" class="font-mono text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">-∞ dB</span>
+        </div>
+        <div id="vuLadder" class="flex items-center space-x-1 bg-studio-900/80 p-2 rounded-xl border border-emerald-500/10 h-10">
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          Active Studio DSP Modules
+        </h3>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-studio-900/60 border border-emerald-500/10 p-3 rounded-xl flex items-center justify-between">
+            <span class="text-xs text-emerald-100 font-medium">HPF & Warm Bass</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-600 shadow-sm" id="hpfDot"></span>
+          </div>
+          <div class="bg-studio-900/60 border border-emerald-500/10 p-3 rounded-xl flex items-center justify-between">
+            <span class="text-xs text-emerald-100 font-medium">Compressor</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-600 shadow-sm" id="compDot"></span>
+          </div>
+          <div class="bg-studio-900/60 border border-emerald-500/10 p-3 rounded-xl flex items-center justify-between">
+            <span class="text-xs text-emerald-100 font-medium">De-Esser Treble</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-600 shadow-sm" id="deesserDot"></span>
+          </div>
+          <div class="bg-studio-900/60 border border-emerald-500/10 p-3 rounded-xl flex items-center justify-between">
+            <span class="text-xs text-emerald-100 font-medium">Presence EQ</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-studio-600 shadow-sm" id="eqDot"></span>
+          </div>
+        </div>
+      </div>
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+            Master Gain Booster
+          </span>
+          <span id="gainVal" class="font-mono text-xs text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20">1.0x</span>
+        </div>
+        <div class="space-y-2">
+          <input id="gainSlider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="w-full accent-emerald-500 bg-studio-900 rounded-lg appearance-none h-2 cursor-pointer border border-emerald-500/10">
+          <div class="flex justify-between text-[10px] font-mono text-emerald-300/60">
+            <span>0.5x (Lembut)</span>
+            <span>1.0x (Normal)</span>
+            <span>2.0x (Maksimal)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="relative z-10 border-t border-emerald-500/10 py-6 text-center text-xs text-emerald-300/60">
+    <p>VocalStudio Pro &copy; 2026 &bull; Professional Web Audio DSP Suite</p>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
